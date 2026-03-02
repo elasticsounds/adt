@@ -46,6 +46,48 @@ When served over HTTP, the preloader is present but inert — all requests go to
 
 **There should be no errors blocking the page from loading.**
 
+## SCORM packaging (Moodle / Learning Passport)
+
+The ADT can be uploaded to any SCORM 1.2-compatible LMS as a ZIP file.
+
+### What gets tracked
+
+| Event | SCORM status | Score |
+|---|---|---|
+| Learner views content pages | `incomplete` | — |
+| Learner answers the quiz correctly | `passed` | 100 |
+| Learner answers the quiz incorrectly (at least one attempt) | `failed` | 0 |
+
+The quiz page (`qz001.html`) detects pass/fail from `localStorage` — the same data the app already saves — so no changes to the quiz logic were needed.
+
+### How to create the SCORM ZIP
+
+Zip the entire `adt/` folder so that `imsmanifest.xml` is at the **root** of the archive (not inside a sub-folder):
+
+```bash
+# From inside the adt/ directory:
+zip -r ../adt_scorm.zip . -x "*.DS_Store" -x "__MACOSX/*"
+```
+
+Then upload `adt_scorm.zip` to Moodle:
+
+1. In your course, **Add activity → SCORM package**
+2. Upload the ZIP and save
+3. Set **Grading method → Highest grade** and **Pass grade → 1** (or whatever your course needs)
+
+The LMS will open `index.html` in an iframe. Navigation between pages happens inside that iframe. Completion is reported when the learner reaches the quiz and answers correctly.
+
+### Files added for SCORM support
+
+| File | Purpose |
+|---|---|
+| `assets/scorm.js` | Discovers `window.API` (the SCORM 1.2 runtime), initialises the session, tracks `lesson_status` and `score.raw`; exits silently if no LMS is present |
+| `imsmanifest.xml` | SCORM package manifest that names `index.html` as the SCO entry point |
+
+`scorm.js` is loaded on every page but does nothing when `window.API` is not found, so offline and plain-server use are unaffected.
+
+---
+
 ## Files added for offline support
 
 | File | Purpose |
